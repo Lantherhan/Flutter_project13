@@ -60,3 +60,5 @@ Implementation details and screenshot evidence are in
 - Week 14 – Sanctum login, Student/Faculty authorization, HTTPS, and input hardening.
 - Week 15 – Flutter state tests, API tests, and regression evidence. See
   [`docs/WEEK15_TEST_REPORT.md`](docs/WEEK15_TEST_REPORT.md).
+- Week 16 – bounded performance/reliability evaluation and deployment readiness. See
+  [`docs/WEEK16_PERFORMANCE_RELIABILITY_DEPLOYMENT.md`](docs/WEEK16_PERFORMANCE_RELIABILITY_DEPLOYMENT.md).
