@@ -20,6 +20,10 @@ class ApiException implements Exception {
 class ApiClient {
   static AppUser? user;
   static String? _accessToken;
+  static http.Client? _clientOverride;
+
+  @visibleForTesting
+  static set clientOverride(http.Client? client) => _clientOverride = client;
 
   static Future<dynamic> get(String path) => _request('GET', path);
   static Future<dynamic> post(String path, [Map<String, dynamic>? body]) =>
@@ -36,8 +40,8 @@ class ApiClient {
     return _acceptSession(response);
   }
 
-  static Future<AppUser> registerStudent(
-      String name, String email, String password, String passwordConfirmation) async {
+  static Future<AppUser> registerStudent(String name, String email,
+      String password, String passwordConfirmation) async {
     clearSession();
     final response = await _request(
       'POST',
@@ -83,14 +87,17 @@ class ApiClient {
         'Authorization': 'Bearer $_accessToken',
     };
     final maxAttempts = method == 'GET' ? 3 : 1;
+    final client = _clientOverride;
 
     for (var attempt = 1;; attempt++) {
       try {
-        final res = method == 'GET'
-            ? await http.get(uri, headers: headers).timeout(const Duration(seconds: 8))
-            : await http
-                .post(uri, headers: headers, body: jsonEncode(body ?? {}))
-                .timeout(const Duration(seconds: 8));
+        final response = method == 'GET'
+            ? client?.get(uri, headers: headers) ??
+                http.get(uri, headers: headers)
+            : client?.post(uri,
+                    headers: headers, body: jsonEncode(body ?? {})) ??
+                http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
+        final res = await response.timeout(const Duration(seconds: 8));
         return _handle(res);
       } on ApiException {
         rethrow;
@@ -129,8 +136,9 @@ class ApiClient {
           'Something went wrong on the server. Please try again later.');
     }
     if (res.statusCode == 422) {
-      final message =
-          data is Map && data['message'] is String ? data['message'] as String : 'Invalid input.';
+      final message = data is Map && data['message'] is String
+          ? data['message'] as String
+          : 'Invalid input.';
       throw ApiException(422, 'VALIDATION', message);
     }
     final err = data is Map ? data['error'] : null;
@@ -165,7 +173,11 @@ class ApiClient {
   static Future<List<Slot>> slots() async =>
       (await get('/slots') as List).map((e) => Slot.fromJson(e)).toList();
   static Future<List<Consultation>> consultations() async =>
-      (await get('/consultations') as List).map((e) => Consultation.fromJson(e)).toList();
+      (await get('/consultations') as List)
+          .map((e) => Consultation.fromJson(e))
+          .toList();
   static Future<List<Consultation>> attention() async =>
-      (await get('/attention') as List).map((e) => Consultation.fromJson(e)).toList();
+      (await get('/attention') as List)
+          .map((e) => Consultation.fromJson(e))
+          .toList();
 }

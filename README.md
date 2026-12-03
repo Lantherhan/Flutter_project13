@@ -56,6 +56,7 @@ structured logs, and `docs/WEEK13_NOTES.md`.
 Implementation details and screenshot evidence are in
 [`docs/WEEK13_IMPLEMENTATION_REPORT.md`](docs/WEEK13_IMPLEMENTATION_REPORT.md).
 
-## Next steps
-Week 14 – Sanctum login, real role authorization, HTTPS, input hardening.
-Week 15 – Flutter state tests, API tests, regression evidence.
+## Completed milestones
+- Week 14 – Sanctum login, Student/Faculty authorization, HTTPS, and input hardening.
+- Week 15 – Flutter state tests, API tests, and regression evidence. See
+  [`docs/WEEK15_TEST_REPORT.md`](docs/WEEK15_TEST_REPORT.md).

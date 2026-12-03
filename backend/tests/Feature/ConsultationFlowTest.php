@@ -46,6 +46,30 @@ class ConsultationFlowTest extends TestCase
         $this->as($st)->postJson('/api/slots', [])->assertStatus(403);
     }
 
+    public function test_consultation_lists_are_scoped_to_the_authenticated_user(): void
+    {
+        $facultyOne = $this->user('faculty', 'f1');
+        $facultyTwo = $this->user('faculty', 'f2');
+        $studentOne = $this->user('student', 's1');
+        $studentTwo = $this->user('student', 's2');
+        $slotOne = $this->slot($facultyOne);
+        $slotTwo = $this->slot($facultyTwo);
+
+        $consultationOne = $this->as($studentOne)
+            ->postJson("/api/slots/{$slotOne->id}/book")
+            ->assertCreated()->json('id');
+        $consultationTwo = $this->as($studentTwo)
+            ->postJson("/api/slots/{$slotTwo->id}/book")
+            ->assertCreated()->json('id');
+
+        $this->as($studentOne)->getJson('/api/consultations')
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $consultationOne);
+        $this->as($facultyOne)->getJson('/api/consultations')
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $consultationOne);
+        $this->as($facultyTwo)->getJson('/api/consultations')
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $consultationTwo);
+    }
+
     public function test_missing_user_is_unauthenticated(): void
     {
         $this->getJson('/api/slots')->assertStatus(401);
