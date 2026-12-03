@@ -1,4 +1,4 @@
-# Faculty Consultation Scheduler – Week 13 starter (~40%)
+# Faculty Consultation Scheduler – Week 13 (SA7)
 
 Laravel API (`backend/`) + Flutter app (`flutter_app/`).
 
@@ -33,10 +33,25 @@ flutter run -d chrome            # Flutter Web
 Open the project folder in Android Studio and install the Flutter + Dart plugins if asked.
 Real phone: edit `lib/config.dart` and use your PC's LAN IP; run `php artisan serve --host=0.0.0.0`.
 
-## What is done (40%)
+## Week 13 scope
+
+The Week 13 automation foundation is implemented:
+
+- Detect overlapping faculty slots and student consultation conflicts.
+- Schedule reminders and retry transient delivery failures.
+- Route permanent or exhausted reminder failures to the staff "Needs action" screen.
+- Promote the first eligible waiting student when a booked slot is cancelled or released.
+- Reset reminder delivery state when a consultation is rescheduled.
+- Record structured workflow logs without names or email addresses.
+
+The Laravel feature suite contains 9 workflow tests, including transient recovery,
+permanent-failure routing, wait-list promotion, and reminder reset on rescheduling.
+
+## What is done
+
 Publish slots, book, waiting list, confirm, complete, cancel, reschedule, conflict detection,
 slot release → waitlist promotion, reminder scheduling with retry/recovery, staff "needs action" view,
-structured logs, 8 feature tests, and `docs/WEEK13_NOTES.md`.
+structured logs, and `docs/WEEK13_NOTES.md`.
 
 ## Next steps
 Week 14 – Sanctum login, real role authorization, HTTPS, input hardening.

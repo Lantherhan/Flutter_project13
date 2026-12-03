@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Consultation;
 use App\Models\Slot;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,6 +93,37 @@ class ConsultationFlowTest extends TestCase
         $this->as($a)->postJson("/api/slots/{$s1->id}/book")->assertStatus(201);
         $this->as($a)->postJson("/api/slots/{$s2->id}/book")
             ->assertStatus(409)->assertJsonPath('error.code', 'STUDENT_CONFLICT');
+    }
+
+    public function test_rescheduling_resets_reminder_delivery_state_and_releases_old_slot(): void
+    {
+        $f = $this->user('faculty', 'f1');
+        $student = $this->user('student', 's1');
+        $oldSlot = $this->slot($f);
+        $newSlot = $this->slot($f, 26);
+        $id = $this->as($student)->postJson("/api/slots/{$oldSlot->id}/book")->json('id');
+
+        Consultation::findOrFail($id)->update([
+            'status' => 'confirmed',
+            'reminder_status' => 'sent',
+            'reminder_attempts' => 1,
+            'reminder_sent_at' => now()->subHour(),
+        ]);
+
+        $this->as($student)->postJson("/api/consultations/$id/reschedule", [
+            'new_slot_id' => $newSlot->id,
+        ])->assertOk()->assertJsonPath('status', 'pending');
+
+        $this->assertDatabaseHas('consultations', [
+            'id' => $id,
+            'slot_id' => $newSlot->id,
+            'status' => 'pending',
+            'reminder_status' => 'pending',
+            'reminder_attempts' => 0,
+            'reminder_sent_at' => null,
+        ]);
+        $this->assertSame('open', $oldSlot->fresh()->status);
+        $this->assertSame('booked', $newSlot->fresh()->status);
     }
 
     public function test_confirm_complete_flow_and_wrong_faculty_forbidden(): void

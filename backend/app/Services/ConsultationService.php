@@ -124,6 +124,7 @@ class ConsultationService
                 'reminder_at' => $this->reminderTime($newSlot),
                 'reminder_status' => 'pending',
                 'reminder_attempts' => 0,
+                'reminder_sent_at' => null,
             ]);
             $newSlot->update(['status' => 'booked']);
             Log::info('consultation.rescheduled', ['consultation_id' => $c->id, 'from' => $old->id, 'to' => $newSlot->id]);
