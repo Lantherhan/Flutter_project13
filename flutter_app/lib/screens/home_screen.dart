@@ -42,14 +42,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final u = widget.user;
     final tabs = <(String, IconData, Widget)>[
-      (u.role == 'faculty' ? 'My slots' : 'Slots', Icons.event_available, SlotsScreen(user: u)),
+      (
+        u.role == 'faculty' ? 'My slots' : 'Slots',
+        Icons.event_available,
+        SlotsScreen(user: u)
+      ),
       ('Consultations', Icons.list_alt, ConsultationsScreen(user: u)),
       if (u.role == 'faculty')
         ('Needs action', Icons.warning_amber, const AttentionScreen()),
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text('${u.name} (${u.role})'),
+        title: Text(
+          '${u.name} (${u.role})',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: 'Switch user',
@@ -63,7 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: [
-          for (final t in tabs) NavigationDestination(icon: Icon(t.$2), label: t.$1),
+          for (final t in tabs)
+            NavigationDestination(icon: Icon(t.$2), label: t.$1),
         ],
       ),
     );

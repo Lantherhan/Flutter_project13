@@ -37,6 +37,23 @@ class ErrorView extends StatelessWidget {
       );
 }
 
+Widget refreshableEmptyView(
+  BuildContext context,
+  String message,
+  Future<void> Function() onRefresh,
+) =>
+    RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.35),
+          Center(child: Text(message)),
+          const SizedBox(height: 120),
+        ],
+      ),
+    );
+
 Color statusColor(String s) => switch (s) {
       'confirmed' || 'completed' || 'open' => Colors.green,
       'pending' || 'booked' => Colors.orange,

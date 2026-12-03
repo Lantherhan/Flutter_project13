@@ -71,3 +71,6 @@ Implementation details and screenshot evidence are in
 - Week 17 – controlled UAT, API contract, architecture, trade-offs, and maintenance notes. See
   [`docs/WEEK17_UAT_OPENAPI_ARCHITECTURE.md`](docs/WEEK17_UAT_OPENAPI_ARCHITECTURE.md)
   and [`docs/openapi.yaml`](docs/openapi.yaml).
+- Week 18 – Flutter Web walkthrough evidence, technical defense, limitations,
+  and a contribution reflection template. See
+  [`docs/WEEK18_TECHNICAL_DEFENSE.md`](docs/WEEK18_TECHNICAL_DEFENSE.md).

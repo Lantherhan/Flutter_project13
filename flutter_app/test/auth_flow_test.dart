@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import '../lib/api_client.dart';
-import '../lib/models.dart';
-import '../lib/screens/home_screen.dart';
-import '../lib/screens/login_screen.dart';
+import 'package:consultation_scheduler/api_client.dart';
+import 'package:consultation_scheduler/models.dart';
+import 'package:consultation_scheduler/screens/home_screen.dart';
+import 'package:consultation_scheduler/screens/login_screen.dart';
+import 'package:consultation_scheduler/screens/slots_screen.dart';
 
 void main() {
   late List<MockClient> clients;
@@ -131,5 +132,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Needs action'), findsOneWidget);
+  });
+
+  testWidgets('long faculty names fit a narrow Web viewport', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    installClient((_) async => http.Response('[]', 200));
+
+    await tester.pumpWidget(MaterialApp(
+      home: HomeScreen(
+        user:
+            AppUser(9, 'Faculty Display Name That Is Much Too Long', 'faculty'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty slot board can refresh when new slots are published',
+      (tester) async {
+    var slotRequests = 0;
+    installClient((request) async {
+      if (request.url.path.endsWith('/slots')) {
+        slotRequests++;
+        if (slotRequests == 1) return http.Response('[]', 200);
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 12,
+              'faculty_id': 8,
+              'starts_at': '2026-12-04T09:00:00Z',
+              'ends_at': '2026-12-04T09:30:00Z',
+              'status': 'open',
+              'faculty': {'id': 8, 'name': 'Faculty One'},
+            }
+          ]),
+          200,
+        );
+      }
+      return http.Response('[]', 200);
+    });
+
+    await tester.pumpWidget(MaterialApp(
+      home: SlotsScreen(user: AppUser(3, 'Student One', 'student')),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('No slots yet.'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(slotRequests, 2);
+    expect(find.text('Faculty One'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
