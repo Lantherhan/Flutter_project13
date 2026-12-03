@@ -19,7 +19,9 @@ class ConsultationFlowTest extends TestCase
 
     private function as(User $u)
     {
-        return $this->withHeaders(['X-User-Id' => $u->id, 'Accept' => 'application/json']);
+        app('auth')->forgetGuards();
+        $token = $u->createToken('feature-test')->plainTextToken;
+        return $this->withHeaders(['Authorization' => "Bearer $token", 'Accept' => 'application/json']);
     }
 
     private function slot(User $faculty, int $hours = 24): Slot
@@ -152,6 +154,7 @@ class ConsultationFlowTest extends TestCase
         $this->as($f)->postJson("/api/consultations/$c1/confirm");
         $this->as($f)->postJson("/api/consultations/$c2/confirm");
 
+        config(['consultation.demo_reminder_failures' => true]);
         $this->artisan('consultations:send-reminders', ['--force' => true])->assertSuccessful();
 
         $this->assertDatabaseHas('consultations', ['id' => $c1, 'reminder_status' => 'sent', 'reminder_attempts' => 2]);

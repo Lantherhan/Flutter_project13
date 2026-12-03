@@ -1,35 +1,36 @@
 <?php
 
 use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SlotController;
-use App\Http\Middleware\DemoUser;
-use App\Models\User;
+use App\Http\Middleware\RequireHttps;
+use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health', fn () => ['status' => 'ok']);
+Route::middleware(RequireHttps::class)->group(function () {
+    Route::get('/health', fn () => ['status' => 'ok']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-// DEMO ONLY (Week 13): lets the Flutter app pick a user. Remove in Week 14 when real login exists.
-Route::get('/demo-users', fn () => User::select('id', 'name', 'role')->orderBy('id')->get());
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
 
-// Any signed-in role
-Route::middleware(DemoUser::class)->group(function () {
-    Route::get('/slots', [SlotController::class, 'index']);
-    Route::get('/consultations', [ConsultationController::class, 'index']);
-    Route::post('/consultations/{consultation}/cancel', [ConsultationController::class, 'cancel']);
-});
+        Route::get('/slots', [SlotController::class, 'index']);
+        Route::get('/consultations', [ConsultationController::class, 'index']);
+        Route::post('/consultations/{consultation}/cancel', [ConsultationController::class, 'cancel']);
 
-Route::middleware(DemoUser::class . ':student')->group(function () {
-    Route::post('/slots/{slot}/book', [SlotController::class, 'book']);
-    Route::post('/slots/{slot}/waitlist', [SlotController::class, 'waitlist']);
-    Route::post('/consultations/{consultation}/reschedule', [ConsultationController::class, 'reschedule']);
-});
+        Route::middleware(RequireRole::class . ':student')->group(function () {
+            Route::post('/slots/{slot}/book', [SlotController::class, 'book']);
+            Route::post('/slots/{slot}/waitlist', [SlotController::class, 'waitlist']);
+            Route::post('/consultations/{consultation}/reschedule', [ConsultationController::class, 'reschedule']);
+        });
 
-Route::middleware(DemoUser::class . ':faculty')->group(function () {
-    Route::post('/slots', [SlotController::class, 'store']);
-    Route::post('/consultations/{consultation}/confirm', [ConsultationController::class, 'confirm']);
-    Route::post('/consultations/{consultation}/complete', [ConsultationController::class, 'complete']);
-});
-
-Route::middleware(DemoUser::class . ':staff')->group(function () {
-    Route::get('/attention', [ConsultationController::class, 'attention']);
+        Route::middleware(RequireRole::class . ':faculty')->group(function () {
+            Route::post('/slots', [SlotController::class, 'store']);
+            Route::post('/consultations/{consultation}/confirm', [ConsultationController::class, 'confirm']);
+            Route::post('/consultations/{consultation}/complete', [ConsultationController::class, 'complete']);
+            Route::get('/attention', [ConsultationController::class, 'attention']);
+        });
+    });
 });

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'config.dart';
 import 'models.dart';
@@ -17,20 +19,68 @@ class ApiException implements Exception {
 
 class ApiClient {
   static AppUser? user;
+  static String? _accessToken;
 
   static Future<dynamic> get(String path) => _request('GET', path);
   static Future<dynamic> post(String path, [Map<String, dynamic>? body]) =>
-      _request('POST', path, body);
+      _request('POST', path, body: body);
+
+  static Future<AppUser> login(String email, String password) async {
+    clearSession();
+    final response = await _request(
+      'POST',
+      '/login',
+      body: {'email': email, 'password': password},
+      includeAuth: false,
+    );
+    return _acceptSession(response);
+  }
+
+  static Future<AppUser> registerStudent(
+      String name, String email, String password, String passwordConfirmation) async {
+    clearSession();
+    final response = await _request(
+      'POST',
+      '/register',
+      body: {
+        'name': name,
+        'email': email,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+      includeAuth: false,
+    );
+    return _acceptSession(response);
+  }
+
+  static Future<void> logout() async {
+    try {
+      await post('/logout');
+    } finally {
+      clearSession();
+    }
+  }
+
+  static void clearSession() {
+    _accessToken = null;
+    user = null;
+  }
 
   /// Retry policy (client): GET is retried up to 3 times with backoff on
   /// network failure. POST is never auto-retried (would risk duplicate actions).
   static Future<dynamic> _request(String method, String path,
-      [Map<String, dynamic>? body]) async {
+      {Map<String, dynamic>? body, bool includeAuth = true}) async {
+    final baseUri = Uri.parse(apiBaseUrl);
+    if (!kDebugMode && baseUri.scheme != 'https') {
+      throw ApiException(0, 'HTTPS_REQUIRED',
+          'Configure API_BASE_URL to use HTTPS for release builds.');
+    }
     final uri = Uri.parse('$apiBaseUrl$path');
     final headers = {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
-      if (user != null) 'X-User-Id': '${user!.id}',
+      if (includeAuth && _accessToken != null)
+        'Authorization': 'Bearer $_accessToken',
     };
     final maxAttempts = method == 'GET' ? 3 : 1;
 
@@ -44,7 +94,13 @@ class ApiClient {
         return _handle(res);
       } on ApiException {
         rethrow;
-      } catch (_) {
+      } on http.ClientException {
+        if (attempt >= maxAttempts) {
+          throw ApiException(0, 'SERVICE_UNAVAILABLE',
+              'Server is not reachable right now. Please try again.');
+        }
+        await Future.delayed(Duration(milliseconds: 400 * attempt));
+      } on TimeoutException {
         if (attempt >= maxAttempts) {
           throw ApiException(0, 'SERVICE_UNAVAILABLE',
               'Server is not reachable right now. Please try again.');
@@ -56,10 +112,15 @@ class ApiClient {
 
   static dynamic _handle(http.Response res) {
     dynamic data;
-    try {
-      data = res.body.isEmpty ? null : jsonDecode(res.body);
-    } catch (_) {
-      data = null;
+    if (res.body.isNotEmpty) {
+      try {
+        data = jsonDecode(res.body);
+      } on FormatException {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          throw ApiException(res.statusCode, 'INVALID_RESPONSE',
+              'The server returned an invalid response.');
+        }
+      }
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
 
@@ -68,16 +129,39 @@ class ApiClient {
           'Something went wrong on the server. Please try again later.');
     }
     if (res.statusCode == 422) {
-      throw ApiException(422, 'VALIDATION', (data?['message'] ?? 'Invalid input.') as String);
+      final message =
+          data is Map && data['message'] is String ? data['message'] as String : 'Invalid input.';
+      throw ApiException(422, 'VALIDATION', message);
     }
     final err = data is Map ? data['error'] : null;
-    throw ApiException(res.statusCode, (err?['code'] ?? 'HTTP_${res.statusCode}') as String,
-        (err?['message'] ?? 'Request failed (${res.statusCode}).') as String);
+    final code = err is Map && err['code'] is String
+        ? err['code'] as String
+        : res.statusCode == 401
+            ? 'UNAUTHENTICATED'
+            : 'HTTP_${res.statusCode}';
+    final message = err is Map && err['message'] is String
+        ? err['message'] as String
+        : data is Map && data['message'] is String
+            ? data['message'] as String
+            : 'Request failed (${res.statusCode}).';
+    throw ApiException(res.statusCode, code, message);
+  }
+
+  static AppUser _acceptSession(dynamic response) {
+    if (response is! Map ||
+        response['access_token'] is! String ||
+        response['user'] is! Map) {
+      throw ApiException(502, 'INVALID_RESPONSE',
+          'The server returned an invalid sign-in response.');
+    }
+
+    final payload = Map<String, dynamic>.from(response['user'] as Map);
+    _accessToken = response['access_token'] as String;
+    user = AppUser.fromJson(payload);
+    return user!;
   }
 
   // ----- typed helpers -----
-  static Future<List<AppUser>> demoUsers() async =>
-      (await get('/demo-users') as List).map((e) => AppUser.fromJson(e)).toList();
   static Future<List<Slot>> slots() async =>
       (await get('/slots') as List).map((e) => Slot.fromJson(e)).toList();
   static Future<List<Consultation>> consultations() async =>

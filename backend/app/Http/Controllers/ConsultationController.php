@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Consultation;
 use App\Models\Slot;
+use App\Models\User;
 use App\Services\ConsultationService;
 use Illuminate\Http\Request;
 
@@ -48,8 +49,12 @@ class ConsultationController extends Controller
     }
 
     /** Staff: reminders that failed permanently and need a human. */
-    public function attention()
+    public function attention(Request $request)
     {
-        return Consultation::with(self::WITH)->where('reminder_status', 'needs_human_action')->latest('id')->get();
+        $query = Consultation::with(self::WITH)->where('reminder_status', 'needs_human_action');
+        if ($request->user()->role === User::ROLE_FACULTY) {
+            $query->whereHas('slot', fn ($s) => $s->where('faculty_id', $request->user()->id));
+        }
+        return $query->latest('id')->get();
     }
 }

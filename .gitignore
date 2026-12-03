@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+!.env.xampp.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.xampp.example
+vendor/
+**/.dart_tool/
+**/build/
