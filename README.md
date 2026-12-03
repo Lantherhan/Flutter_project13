@@ -44,7 +44,7 @@ The Week 13 automation foundation is implemented:
 - Reset reminder delivery state when a consultation is rescheduled.
 - Record structured workflow logs without names or email addresses.
 
-The Laravel feature suite contains 9 workflow tests, including transient recovery,
+The Laravel feature suite contains 10 workflow tests, including transient recovery,
 permanent-failure routing, wait-list promotion, and reminder reset on rescheduling.
 
 ## What is done
