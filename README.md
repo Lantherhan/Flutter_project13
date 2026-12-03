@@ -53,6 +53,9 @@ Publish slots, book, waiting list, confirm, complete, cancel, reschedule, confli
 slot release → waitlist promotion, reminder scheduling with retry/recovery, staff "needs action" view,
 structured logs, and `docs/WEEK13_NOTES.md`.
 
+Implementation details and screenshot evidence are in
+[`docs/WEEK13_IMPLEMENTATION_REPORT.md`](docs/WEEK13_IMPLEMENTATION_REPORT.md).
+
 ## Next steps
 Week 14 – Sanctum login, real role authorization, HTTPS, input hardening.
 Week 15 – Flutter state tests, API tests, regression evidence.
